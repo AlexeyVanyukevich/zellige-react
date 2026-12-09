@@ -13,8 +13,8 @@ Roles used below:
 - **An application** — anything that installs both packages, loads core's CSS and renders the
   binding's components.
 
-Version 0.3 holds the ten components of core 0.3 — Button, Field with Input, Select and
-Textarea, RadioGroup with Radio, Card, Badge, Notice, Empty / Loading / Trouble, Dialog, Tabs,
+Version 0.4 holds the eleven components of core 0.4 — Button, Field with Input, Select and
+Textarea, RadioGroup with Radio, Checkbox, Card, Badge, Notice, Empty / Loading / Trouble, Dialog, Tabs,
 and Markdown for core's prose — plus `UiProvider` and `buttonClass`. It ships no CSS.
 
 ## What ships
@@ -32,7 +32,7 @@ application's bundler, not for Node.
 | `micromark-extension-gfm-strikethrough`, `mdast-util-gfm-strikethrough`       | Dependency                 | Exactly 2.1.0, 2.0.1         |
 | `micromark-extension-gfm-autolink-literal`, `mdast-util-gfm-autolink-literal` | Dependency                 | Exactly 2.1.0, 2.1.0         |
 | `react`, `react-dom`                                                          | Peer                       | `^19.0.0`                    |
-| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.3.0`; dev `#v0.3.0`      |
+| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.4.0`; dev `#v0.4.0`      |
 
 `react-stately` 3.51.0 is the version `react-aria` 3.53.1 itself depends on. Both are exact
 because core's Tabs and radio group contracts record 3.53.1's attributes; raising them is a commit of its own,
@@ -47,11 +47,11 @@ or the `@zellige/core/css/<file>.css` files it picks.
 
 - **Props extend the root element's** (`ComponentPropsWithRef<'button'>` and so on). The rest
   are spread onto the root, `className` is appended to the kit's classes by `cx` in
-  `src/class.ts`, and `ref` is a prop. **`Radio` is the one exception**: its props, `ref` and
-  `className` go to its input, the element an application focuses after a failed submit, as
-  Field's controls' do; its wrapper and label are core's and take none.
-- **Behaviour is borrowed.** Dialog's is the platform's `<dialog>`; Tabs' and RadioGroup's are
-  React Aria's hooks with React Stately's state. No component writes a keyboard model of its own.
+  `src/class.ts`, and `ref` is a prop. **`Radio` and `Checkbox` are the exceptions**: their props, `ref`
+  and `className` go to their input, the element an application focuses after a failed submit, as
+  Field's controls' do; their wrapper and label are core's and take none.
+- **Behaviour is borrowed.** Dialog's is the platform's `<dialog>`; Tabs', RadioGroup's and Checkbox's
+  are React Aria's hooks with React Stately's state. No component writes a keyboard model of its own.
 - **The kit's only own text** is `close`, `retry`, `loading`, `table` and `codeBlock`,
   defaulting to `Close`, `Retry`, `Loading…`, `Table` and `Code block`. `<UiProvider
 strings={…}>` sets any of them for everything inside; a nested provider overrides only what it
@@ -64,22 +64,23 @@ strings={…}>` sets any of them for everything inside; a nested provider overri
 
 ## Components
 
-| Component                     | Root                               | Props beyond the root's                                                                                               |
-| ----------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Button`                      | `button`, `type="button"`          | `variant?`, `busy?`                                                                                                   |
-| `Field`                       | `div.zl-field`                     | `label`, `hint?`, `error?`; one control as children                                                                   |
-| `Input`, `Select`, `Textarea` | the native control                 | —                                                                                                                     |
-| `RadioGroup`                  | `div.zl-radio-group`               | `label`, `description?`, `error?`, `value?`, `defaultValue?`, `onChange?`, `name?`, `disabled?`; `Radio`s as children |
-| `Radio`                       | `div.zl-radio`; props to its input | `value`, `description?`; the label as children                                                                        |
-| `Card`                        | `div.zl-card`                      | —                                                                                                                     |
-| `Badge`                       | `span.zl-badge`                    | `tone?`: neutral, accent, success, warning, danger                                                                    |
-| `Notice`                      | `div`, `role` by tone              | `tone?`: info (`status`), danger (`alert`); `title?`                                                                  |
-| `Empty`                       | `div.zl-empty`                     | `title`; children as the body                                                                                         |
-| `Loading`                     | `div` with `role="status"`         | `label?`                                                                                                              |
-| `Trouble`                     | `div` with `role="alert"`          | `title`, `detail?`, `onRetry?`, `retryLabel?`                                                                         |
-| `Dialog`                      | `dialog.zl-dialog`                 | `open`, `onClose`, `title`, `placement?`, `footer?`, `closeLabel?`                                                    |
-| `Tabs`                        | `div.zl-tabs`                      | `label`, `items`, `value?`, `defaultValue?`, `onChange?`                                                              |
-| `Markdown`                    | `div.zl-prose`; no `children`      | `source`, `headingLevel` (1–6)                                                                                        |
+| Component                     | Root                                  | Props beyond the root's                                                                                               |
+| ----------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `Button`                      | `button`, `type="button"`             | `variant?`, `busy?`                                                                                                   |
+| `Field`                       | `div.zl-field`                        | `label`, `hint?`, `error?`; one control as children                                                                   |
+| `Input`, `Select`, `Textarea` | the native control                    | —                                                                                                                     |
+| `RadioGroup`                  | `div.zl-radio-group`                  | `label`, `description?`, `error?`, `value?`, `defaultValue?`, `onChange?`, `name?`, `disabled?`; `Radio`s as children |
+| `Radio`                       | `div.zl-radio`; props to its input    | `value`, `description?`; the label as children                                                                        |
+| `Checkbox`                    | `div.zl-checkbox`; props to its input | `checked?`, `defaultChecked?`, `onChange?(checked)`, `description?`, `error?`; the label as children                  |
+| `Card`                        | `div.zl-card`                         | —                                                                                                                     |
+| `Badge`                       | `span.zl-badge`                       | `tone?`: neutral, accent, success, warning, danger                                                                    |
+| `Notice`                      | `div`, `role` by tone                 | `tone?`: info (`status`), danger (`alert`); `title?`                                                                  |
+| `Empty`                       | `div.zl-empty`                        | `title`; children as the body                                                                                         |
+| `Loading`                     | `div` with `role="status"`            | `label?`                                                                                                              |
+| `Trouble`                     | `div` with `role="alert"`             | `title`, `detail?`, `onRetry?`, `retryLabel?`                                                                         |
+| `Dialog`                      | `dialog.zl-dialog`                    | `open`, `onClose`, `title`, `placement?`, `footer?`, `closeLabel?`                                                    |
+| `Tabs`                        | `div.zl-tabs`                         | `label`, `items`, `value?`, `defaultValue?`, `onChange?`                                                              |
+| `Markdown`                    | `div.zl-prose`; no `children`         | `source`, `headingLevel` (1–6)                                                                                        |
 
 `buttonClass(variant?, extra?)` returns core's button classes for an element that is not a
 `<button>`, such as an application's router link.
@@ -120,6 +121,22 @@ give core's.
   to the next radio, Up and Left to the previous, wrapping at both ends, and check it. React Aria
   swaps Right and Left in a right-to-left locale only for a horizontal group, and core's is
   vertical, so they keep their meaning there.
+
+### Checkbox
+
+`useCheckbox` from `react-aria` with `useToggleState` from `react-stately`, spread onto core's
+markup. Controlled when `checked` is given; otherwise it starts at `defaultChecked`, or unticked.
+`onChange` receives the new `checked`, in both modes. There is no indeterminate state and no
+group.
+
+- `error` is React Aria's `isInvalid` and `errorMessage`, with `validationBehavior: 'aria'`. The
+  application sets it and moves focus, through a `ref`; the binding never does.
+- The input is described by the description, then the error. Both are `p`s beside the `<label>`,
+  rendered with `descriptionProps` and `errorMessageProps` and their `ref`s: React Aria lists each
+  in `aria-describedby` only once its ref has seen it rendered.
+- `disabled` is React Aria's `isDisabled` and the input's native `disabled`.
+- From React Aria and the platform: one tab stop; Space and a click on the label toggle it. The
+  file has no key or pointer handler.
 
 ### Notice and the status states
 
@@ -223,7 +240,9 @@ above core's. It is not shipped. It imports core's CSS by package name and the b
 - The flows the journeys drive: a form whose failed submit shows the error and focuses Name, and
   whose good submit writes into a Notice mounted from the start; two radio groups whose failed
   send sets the first unanswered group's error and focuses its first radio, and whose good one
-  writes into a Notice, with a third group inside `I18nProvider locale="he-IL"`; a load that
+  writes into a Notice, with a third group inside `I18nProvider locale="he-IL"`; a required
+  checkbox whose failed send sets its error and focuses it and whose good one writes into a
+  Notice, with a described and a disabled checkbox; a load that
   fails once and is
   retried, focus moving to the region's `h3`; three dialogs, one per contract example, the
   booking one submitting its body's form from the foot; Tabs left-to-right, controlled with a
@@ -251,6 +270,7 @@ the browser suite.
 | `dialog.test.tsx`    | The close button's name falls back as the strings do, and it calls `onClose`                                                                                                                                                                                         |
 | `tabs.test.tsx`      | The tab selected at first; uncontrolled and controlled selection                                                                                                                                                                                                     |
 | `radio.test.tsx`     | The radio checked at first; choosing, controlled and not; names, descriptions and validity; `disabled`; `ref` and own attributes on the input; a radio outside a group throws                                                                                        |
+| `checkbox.test.tsx`  | The checkbox ticked at first; toggling, controlled and not; `disabled`; descriptions and validity in order; `ref` and own attributes on the input                                                                                                                    |
 | `markdown.test.tsx`  | A dataset of source, `headingLevel` and expected markup: heading shifts and the clamp, wrappers, raw HTML, links by scheme, strikethrough and its nesting, bare URLs and addresses, footnotes and task lists as text, images, entities; no image request; root props |
 | `package.test.ts`    | `npm pack` ships `dist/` alone; every module has declarations; the entry exports what `src/` does                                                                                                                                                                    |
 
@@ -271,6 +291,7 @@ stay on the host and connect with `connectOptions: { wsEndpoint, exposeNetwork: 
 | `dialog.spec.ts`   | Escape; a browser's own `close()`; backdrop presses; the opening tap; focus order and return, per dialog; the foot submitting the body's form                |
 | `tabs.spec.ts`     | A dataset of key, start and end tab in both directions; the single tab stop; a keyboard journey into each kind of panel                                      |
 | `radio.spec.ts`    | A dataset of key, start and end radio in both directions; by keyboard, one stop per group, a failed send focusing the unanswered group, a good one announced |
+| `checkbox.spec.ts` | By keyboard: Space ticks and unticks, a failed send focuses the checkbox and describes the error, a good one is announced, the disabled one is skipped       |
 | `markdown.spec.ts` | By keyboard: the link, the bare URL, the Table group, then the Code block group; at 320 px, Arrow Right scrolls the table's wrapper and not the page         |
 
 Elements are found by role and accessible name. The dialog specs read focus on the frame with
