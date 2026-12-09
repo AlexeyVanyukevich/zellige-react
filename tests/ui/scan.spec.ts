@@ -40,6 +40,21 @@ const STATES: readonly State[] = [
     },
   },
   {
+    name: 'the checkbox form after a failed send',
+    reach: async (page) => {
+      await page.getByRole('button', { name: 'Send the agreement' }).click()
+      await expect(page.getByText('Agree to the house rules to continue')).toBeVisible()
+    },
+  },
+  {
+    name: 'the checkbox form after a good send',
+    reach: async (page) => {
+      await page.getByRole('checkbox', { name: 'I agree to the house rules' }).click()
+      await page.getByRole('button', { name: 'Send the agreement' }).click()
+      await expect(page.getByText('Agreement sent')).toBeVisible()
+    },
+  },
+  {
     name: 'the failed load',
     reach: async (page) => {
       await page.getByRole('button', { name: 'Load the issues' }).click()
