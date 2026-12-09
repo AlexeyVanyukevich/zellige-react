@@ -13,8 +13,8 @@ Over git, at release tags, both packages:
 
 ```json
 "dependencies": {
-  "@zellige/core": "github:AlexeyVanyukevich/zellige-core#v0.3.0",
-  "@zellige/react": "github:AlexeyVanyukevich/zellige-react#v0.3.0"
+  "@zellige/core": "github:AlexeyVanyukevich/zellige-core#v0.4.0",
+  "@zellige/react": "github:AlexeyVanyukevich/zellige-react#v0.4.0"
 }
 ```
 
