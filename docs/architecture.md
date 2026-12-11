@@ -274,6 +274,7 @@ the browser suite.
 | `checkbox.test.tsx`  | The checkbox ticked at first; toggling, controlled and not; `disabled`; descriptions and validity in order; `ref` and own attributes on the input                                                                                                                    |
 | `markdown.test.tsx`  | A dataset of source, `headingLevel` and expected markup: heading shifts and the clamp, wrappers, raw HTML, links by scheme, strikethrough and its nesting, bare URLs and addresses, footnotes and task lists as text, images, entities; no image request; root props |
 | `package.test.ts`    | `npm pack` ships `dist/` alone; every module has declarations; the entry exports what `src/` does                                                                                                                                                                    |
+| `release.test.ts`    | `charter.json`'s `release.files` is not empty; each listed file exists and holds `package.json`'s version; the first line here that begins `Version ` begins `Version <version> holds`                                                                               |
 
 `package.test.ts` reads the `dist/` the build step made and fails if there is none.
 
@@ -309,6 +310,14 @@ Version 0.x, with its own `chore: release X.Y.Z` commit and `vX.Y.Z` tag, until 
 that already have their own components have migrated onto the kit. A core release that changes
 the contract is followed by a binding release that raises the `@zellige/core` peer range and dev
 dependency in the same commit as the component changes; the contract test proves the pair.
+
+`charter.json`'s `release.files` lists every file that holds the version in full, and
+`charter release` replaces every occurrence of the current version in each. `release.test.ts`
+fails when a listed file does not hold `package.json`'s version. When core's pin in the
+dependency table equals the binding's current version, the replacement changes that row too: check the row in the release commit's diff and restore the pin
+by hand. While core's minor version equals the binding's old one, the release's after-cut report
+still prints "docs/architecture.md still holds 0.4 on its own", because of "core 0.4" in the
+opening sentence; that line is expected.
 
 ## What is not built yet
 
