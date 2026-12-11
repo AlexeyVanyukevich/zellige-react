@@ -13,7 +13,7 @@ Roles used below:
 - **An application** — anything that installs both packages, loads core's CSS and renders the
   binding's components.
 
-Version 0.4 holds the eleven components of core 0.4 — Button, Field with Input, Select and
+Version 0.4.0 holds the eleven components of core 0.4 — Button, Field with Input, Select and
 Textarea, RadioGroup with Radio, Checkbox, Card, Badge, Notice, Empty / Loading / Trouble, Dialog, Tabs,
 and Markdown for core's prose — plus `UiProvider` and `buttonClass`. It ships no CSS.
 
