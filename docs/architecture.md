@@ -231,8 +231,9 @@ installed `@zellige/core` through its `exports`.
 ## The playground
 
 A React page in `playground/`, served by Vite (`vite.config.ts`) on `127.0.0.1:5181`, one port
-above core's. It is not shipped. It imports core's CSS by package name and the binding from
-`src/`.
+above core's. `./run dev` serves it there. The dev server adds the `x-zellige-root` header, the
+absolute path of its root, to every response, so a test can tell which tree answered. It is not
+shipped. It imports core's CSS by package name and the binding from `src/`.
 
 - One `h1`, a `main`, an `h2` section per component (`playground/sections/`).
 - `?scheme=light|dark` sets `color-scheme` on the root; a Scheme select switches it. Themes are
@@ -282,6 +283,10 @@ version read from the installed `@playwright/test`, which is pinned exactly. The
 stay on the host and connect with `connectOptions: { wsEndpoint, exposeNetwork: '<loopback>' }`.
 `ZELLIGE_BROWSER_PORT` moves the port from 3556, one above core's. Chromium only.
 
+The suite always starts its own Vite in the tree under test, on a free loopback port picked for
+each run, or on `ZELLIGE_PLAYGROUND_PORT` when that is set, with `--strictPort`. It never reuses
+a running server, so a playground left open in another checkout does not interfere.
+
 | Spec               | What it proves                                                                                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `page.spec.ts`     | One `h1`, one `main`, no skipped heading level, no repeated `id`; the Scheme select by keyboard                                                              |
@@ -293,6 +298,7 @@ stay on the host and connect with `connectOptions: { wsEndpoint, exposeNetwork: 
 | `radio.spec.ts`    | A dataset of key, start and end radio in both directions; by keyboard, one stop per group, a failed send focusing the unanswered group, a good one announced |
 | `checkbox.spec.ts` | By keyboard: Space ticks and unticks, a failed send focuses the checkbox and describes the error, a good one is announced, the disabled one is skipped       |
 | `markdown.spec.ts` | By keyboard: the link, the bare URL, the Table group, then the Code block group; at 320 px, Arrow Right scrolls the table's wrapper and not the page         |
+| `server.spec.ts`   | Every response from the playground's origin carries `x-zellige-root` naming this tree's `playground/`                                                        |
 
 Elements are found by role and accessible name. The dialog specs read focus on the frame with
 `document.activeElement`, the frame having no role.
