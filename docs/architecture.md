@@ -151,7 +151,12 @@ the application moves focus, as the playground does to the region's heading.
 The `<dialog>` is always rendered; `open` drives it.
 
 - `open` turning true calls `showModal()` and then focuses the frame. Turning false, or
-  unmounting, calls `close()`; the platform returns focus to the opener.
+  unmounting, calls `close()`; the platform returns focus to the opener. An unmounted dialog is
+  already detached when its cleanup runs, and the platform returns no focus from a detached
+  one, so the cleanup focuses the element that was active when the dialog opened.
+- A dialog mounted with `open` already true, as in `{open && <Dialog open …>}`, stays open under
+  `StrictMode`, whose extra effect and cleanup would otherwise call `onClose`. A browser journey
+  covers it, and covers a dialog unmounted by `onClose`.
 - Escape: the `cancel` event is prevented and calls `onClose`. The application's state alone
   closes the dialog.
 - A `close` the binding did not make — a browser closing the dialog on its own, as Chrome does
@@ -245,8 +250,8 @@ shipped. It imports core's CSS by package name and the binding from `src/`.
   checkbox whose failed send sets its error and focuses it and whose good one writes into a
   Notice, with a described and a disabled checkbox; a load that
   fails once and is
-  retried, focus moving to the region's `h3`; three dialogs, one per contract example, the
-  booking one submitting its body's form from the foot; Tabs left-to-right, controlled with a
+  retried, focus moving to the region's `h3`; four dialogs, three one per contract example and one
+  mounted open, the booking one submitting its body's form from the foot; Tabs left-to-right, controlled with a
   control in its panel, and right-to-left inside `I18nProvider locale="he-IL"`; a Markdown plan
   at `headingLevel={3}` under its section's `h2`, with a link, a wide table and a code block.
 - The loader fails its first attempt and succeeds after, each settling on the next microtask, so
@@ -288,18 +293,18 @@ The suite always starts its own Vite in the tree under test, on a free loopback 
 each run, or on `ZELLIGE_PLAYGROUND_PORT` when that is set, with `--strictPort`. It never reuses
 a running server, so a playground left open in another checkout does not interfere.
 
-| Spec               | What it proves                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `page.spec.ts`     | One `h1`, one `main`, no skipped heading level, no repeated `id`; the Scheme select by keyboard                                                              |
-| `scan.spec.ts`     | axe under `WCAG_TAGS` in both schemes, over every state the flows reach, each dialog open                                                                    |
-| `field.spec.ts`    | By keyboard: a failed submit focuses Name and describes the error; a good one clears it and writes into the Notice                                           |
-| `status.spec.ts`   | By keyboard: the failed load is an alert, Retry moves focus to the region heading, the result arrives                                                        |
-| `dialog.spec.ts`   | Escape; a browser's own `close()`; backdrop presses; the opening tap; focus order and return, per dialog; the foot submitting the body's form                |
-| `tabs.spec.ts`     | A dataset of key, start and end tab in both directions; the single tab stop; a keyboard journey into each kind of panel                                      |
-| `radio.spec.ts`    | A dataset of key, start and end radio in both directions; by keyboard, one stop per group, a failed send focusing the unanswered group, a good one announced |
-| `checkbox.spec.ts` | By keyboard: Space ticks and unticks, a failed send focuses the checkbox and describes the error, a good one is announced, the disabled one is skipped       |
-| `markdown.spec.ts` | By keyboard: the link, the bare URL, the Table group, then the Code block group; at 320 px, Arrow Right scrolls the table's wrapper and not the page         |
-| `server.spec.ts`   | Every response from the playground's origin carries `x-zellige-root` naming this tree's `playground/`                                                        |
+| Spec               | What it proves                                                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.spec.ts`     | One `h1`, one `main`, no skipped heading level, no repeated `id`; the Scheme select by keyboard                                                                                         |
+| `scan.spec.ts`     | axe under `WCAG_TAGS` in both schemes, over every state the flows reach, each dialog open                                                                                               |
+| `field.spec.ts`    | By keyboard: a failed submit focuses Name and describes the error; a good one clears it and writes into the Notice                                                                      |
+| `status.spec.ts`   | By keyboard: the failed load is an alert, Retry moves focus to the region heading, the result arrives                                                                                   |
+| `dialog.spec.ts`   | Escape; a browser's own `close()`; backdrop presses; the opening tap; a dialog mounted open under `StrictMode`; focus order and return, per dialog; the foot submitting the body's form |
+| `tabs.spec.ts`     | A dataset of key, start and end tab in both directions; the single tab stop; a keyboard journey into each kind of panel                                                                 |
+| `radio.spec.ts`    | A dataset of key, start and end radio in both directions; by keyboard, one stop per group, a failed send focusing the unanswered group, a good one announced                            |
+| `checkbox.spec.ts` | By keyboard: Space ticks and unticks, a failed send focuses the checkbox and describes the error, a good one is announced, the disabled one is skipped                                  |
+| `markdown.spec.ts` | By keyboard: the link, the bare URL, the Table group, then the Code block group; at 320 px, Arrow Right scrolls the table's wrapper and not the page                                    |
+| `server.spec.ts`   | Every response from the playground's origin carries `x-zellige-root` naming this tree's `playground/`                                                                                   |
 
 Elements are found by role and accessible name. The dialog specs read focus on the frame with
 `document.activeElement`, the frame having no role.
