@@ -9,6 +9,8 @@ type Open = 'booking' | 'card' | 'shortcuts' | null
 export function Dialogs() {
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
+  // Rendered only while true, with `open` already true on its first render.
+  const [shown, setShown] = useState(false)
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     close()
@@ -20,6 +22,7 @@ export function Dialogs() {
         <Button onClick={() => setOpen('booking')}>New booking</Button>
         <Button onClick={() => setOpen('card')}>Edit the card</Button>
         <Button onClick={() => setOpen('shortcuts')}>Keyboard shortcuts</Button>
+        <Button onClick={() => setShown(true)}>Mount an open dialog</Button>
       </div>
 
       <Dialog
@@ -75,6 +78,12 @@ export function Dialogs() {
       <Dialog open={open === 'shortcuts'} onClose={close} title="Keyboard shortcuts">
         <p>Press N for a new card and slash to search.</p>
       </Dialog>
+
+      {shown && (
+        <Dialog open onClose={() => setShown(false)} title="Mounted open">
+          <p>This dialog was mounted with open already true.</p>
+        </Dialog>
+      )}
     </Section>
   )
 }

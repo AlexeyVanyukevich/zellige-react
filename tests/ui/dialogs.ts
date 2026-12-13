@@ -7,7 +7,7 @@ export interface DialogExample {
   tabOrder: readonly { role: 'button' | 'textbox' | 'combobox'; name: string }[]
 }
 
-// One row per playground dialog, one per contract example.
+// One row per playground dialog.
 export const DIALOGS: readonly DialogExample[] = [
   {
     opener: 'New booking',
@@ -34,6 +34,11 @@ export const DIALOGS: readonly DialogExample[] = [
   {
     opener: 'Keyboard shortcuts',
     title: 'Keyboard shortcuts',
+    tabOrder: [{ role: 'button', name: 'Close' }],
+  },
+  {
+    opener: 'Mount an open dialog',
+    title: 'Mounted open',
     tabOrder: [{ role: 'button', name: 'Close' }],
   },
 ]
