@@ -108,6 +108,30 @@ for (const example of DIALOGS) {
   })
 }
 
+for (const example of DIALOGS) {
+  test(`${example.title}: the frame takes focus even when the engine's showModal() focuses another element`, async ({
+    page,
+  }) => {
+    // An engine that picks another element: after the real call, focus the first button inside.
+    await page.evaluate(() => {
+      const original: (this: HTMLDialogElement) => void = Reflect.get(
+        HTMLDialogElement.prototype,
+        'showModal',
+      )
+      HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+        original.call(this)
+        this.querySelector('button')?.focus()
+      }
+    })
+
+    const dialog = await openDialog(page, example)
+    // Long enough for a focus call made after the dialog appeared to have landed.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))))
+
+    expect(await frameHasFocus(dialog)).toBe(true)
+  })
+}
+
 test('by keyboard, Save in the foot submits the form in the body, and focus returns', async ({
   page,
 }) => {
