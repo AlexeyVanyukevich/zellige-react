@@ -69,6 +69,23 @@ test.describe('on a touch screen', () => {
   })
 })
 
+test('a dialog mounted already open, under StrictMode, stays open and holds focus on its frame', async ({
+  page,
+}) => {
+  const example = DIALOGS.find((row) => row.title === 'Mounted open')
+  if (!example) throw new Error('The playground needs the mounted-open dialog')
+  const dialog = dialogNamed(page, example.title)
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByRole('button', { name: example.opener }).click()
+  await expect(dialog).toBeVisible()
+  // Long enough for the first cleanup's queued `close` event to have fired.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))))
+
+  await expect(dialog).toBeVisible()
+  expect(await frameHasFocus(dialog)).toBe(true)
+})
+
 for (const example of DIALOGS) {
   test(`by keyboard, ${example.title}: focus starts on the frame, follows the written order, and returns to the opener`, async ({
     page,
