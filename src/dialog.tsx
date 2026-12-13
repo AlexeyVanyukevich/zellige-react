@@ -103,6 +103,7 @@ export function Dialog({
     const element = dialog.current
     if (!element || !open) return undefined
 
+    const opener = document.activeElement
     if (!element.open) element.showModal()
     // The keyboard starts where the eye is, on the frame, not on Close.
     frame.current?.focus()
@@ -110,6 +111,11 @@ export function Dialog({
       if (!element.open) return
       closing.current = true
       element.close()
+      // An unmounted dialog is removed before this cleanup runs, and the platform returns no
+      // focus from a detached one.
+      if (!element.isConnected && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus()
+      }
     }
   }, [open])
 
