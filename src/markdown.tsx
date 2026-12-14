@@ -64,7 +64,8 @@ const COMPONENTS: Components = {
 function Scroll({ name, children }: { name: keyof UiStrings; children: ReactNode }) {
   const label = useString(name, undefined)
   return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex -- the markup is core's (issue #9)
+    // ZLR-7: the markup is core's, and charter's `section` allowance does not cover a `div` with `role="group"`.
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex -- core's markup (ZLR-7)
     <div className="zl-prose__scroll" role="group" tabIndex={0} aria-label={label}>
       {children}
     </div>
