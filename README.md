@@ -52,6 +52,6 @@ Needs Node 24 or newer and Docker, which runs the browsers.
 ```bash
 ./run          # installs and lists the scenarios
 ./run dev      # the playground: every component and flow, at http://127.0.0.1:5181
-./run test     # the browser suite, in the Playwright image; arguments go to playwright test
+./run test     # the browser suite, in Chromium and WebKit, in the Playwright image; arguments go to playwright test
 ./run check    # formatting, types, lint, the build, Vitest, then the browser suite
 ```

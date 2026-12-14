@@ -289,7 +289,12 @@ the browser suite.
 starts `mcr.microsoft.com/playwright:v<version>-noble` running `playwright run-server`, with the
 version read from the installed `@playwright/test`, which is pinned exactly. The runner and Vite
 stay on the host and connect with `connectOptions: { wsEndpoint, exposeNetwork: '<loopback>' }`.
-`ZELLIGE_BROWSER_PORT` moves the port from 3556, one above core's. Chromium only.
+`ZELLIGE_BROWSER_PORT` moves the port from 3556, one above core's.
+
+Two projects, `chromium` (`devices['Desktop Chrome']`) and `webkit` (`devices['Desktop Safari']`),
+both over `tests/ui/`, run every test; both `./run test` and `./run check` run both. WebKit runs
+at `deviceScaleFactor` 2, Chromium at 1. Tab reaches links in both, so the Tab journeys cover
+the links in both. No test is marked as failing in WebKit.
 
 The suite always starts its own Vite in the tree under test, on a free loopback port picked for
 each run, or on `ZELLIGE_PLAYGROUND_PORT` when that is set, with `--strictPort`. It never reuses
@@ -328,7 +333,9 @@ opening sentence; that line is expected.
 
 ## What is not built yet
 
-- WebKit is not run (issue #5).
+- Safari on iOS is not tried: the WebKit is Playwright's Linux build in the image, run as
+  `Desktop Safari`, and no iPhone viewport is tried. Touch input is tried only by the one dialog
+  tap test.
 - Nothing is published to a registry; installs are over git at a tag. No application has yet
   installed the binding over git, so the `prepare` build on install is untried.
 - No screen reader or 200% zoom has been tried. A 320 px viewport has been tried only for
