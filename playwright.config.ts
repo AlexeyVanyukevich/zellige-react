@@ -34,7 +34,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
     ...(browsers ? { connectOptions: { wsEndpoint: browsers, exposeNetwork: '<loopback>' } } : {}),
   },
-  projects: [{ name: 'ui', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testDir: './tests/ui', use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', testDir: './tests/ui', use: { ...devices['Desktop Safari'] } },
+  ],
   webServer: {
     command: `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
     url: playground,
