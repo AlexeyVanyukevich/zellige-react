@@ -59,7 +59,7 @@ strings={…}>` sets any of them for everything inside; a nested provider overri
   `table` and `codeBlock` have none. Components read them through `useString` in
   `src/provider.tsx`.
 - **A `jsx-a11y` finding is fixed, not silenced.** The two `oxlint-disable` comments in `src/`
-  are on elements that are core's: Loading's `div` (issue #2) and prose's scroll wrapper
+  are on elements that are core's: Loading's `div` (ZLR-3) and prose's scroll wrapper
   (issue #9).
 
 ## Components
