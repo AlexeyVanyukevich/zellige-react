@@ -5,7 +5,7 @@ import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
-import type { ComponentPropsWithRef, ReactNode } from 'react'
+import { useMemo, type ComponentPropsWithRef, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { cx } from './class'
 import { useString, type UiStrings } from './provider'
@@ -21,11 +21,19 @@ export interface MarkdownProps extends Omit<ComponentPropsWithRef<'div'>, 'child
 
 /** Core's prose markup for a Markdown string, written by someone the page does not trust. */
 export function Markdown({ source, headingLevel, className, ...props }: MarkdownProps) {
-  return (
-    <div {...props} className={cx('zl-prose', className)}>
+  // The element is what is memoised: React skips `ReactMarkdown`'s render, and so the parse, when it
+  // is handed the same element. The `div`'s props stay outside it.
+  const parsed = useMemo(
+    () => (
       <ReactMarkdown remarkPlugins={[gfm, [headings, headingLevel]]} components={COMPONENTS}>
         {source}
       </ReactMarkdown>
+    ),
+    [source, headingLevel],
+  )
+  return (
+    <div {...props} className={cx('zl-prose', className)}>
+      {parsed}
     </div>
   )
 }
