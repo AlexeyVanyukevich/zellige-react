@@ -102,3 +102,46 @@ test('a provider string change still renames the scroll wrapper without a parse'
   expect(getByRole('group').getAttribute('aria-label')).toBe('Tableau')
   expect(parses.count).toBe(1)
 })
+
+test('a provider change to the footnote strings re-labels the output without a parse', () => {
+  const source = 'A.[^1] B.[^1]\n\n[^1]: Note.'
+  const labels = (container: Element) => [
+    container.querySelector('a[id$="-fnref-1"]')?.getAttribute('aria-label'),
+    container.querySelector('h2')?.textContent,
+    Array.from(container.querySelectorAll('li a'))
+      .map((a) => a.getAttribute('aria-label'))
+      .join(','),
+  ]
+  const { container, rerender } = render(
+    <UiProvider strings={{}}>
+      <Markdown source={source} headingLevel={2} />
+    </UiProvider>,
+  )
+  expect(labels(container)).toEqual([
+    'Footnote 1',
+    'Footnotes',
+    'Back to reference 1,Back to reference 1-2',
+  ])
+
+  rerender(
+    <UiProvider strings={{ footnote: 'Note {n}', backToReference: 'Back {n}', footnotes: 'Notes' }}>
+      <Markdown source={source} headingLevel={2} />
+    </UiProvider>,
+  )
+
+  expect(labels(container)).toEqual(['Note 1', 'Notes', 'Back 1,Back 1-2'])
+  expect(parses.count).toBe(1)
+})
+
+test('an unrelated re-render keeps the footnote ids', () => {
+  const source = 'A.[^1]\n\n[^1]: Note.'
+  const ids = (container: Element) =>
+    Array.from(container.querySelectorAll('[id]')).map((element) => element.id)
+  const { container, rerender } = render(<Markdown source={source} headingLevel={2} />)
+  const before = ids(container)
+
+  rerender(<Markdown source={source} headingLevel={2} className="extra" />)
+
+  expect(ids(container)).toEqual(before)
+  expect(parses.count).toBe(1)
+})
