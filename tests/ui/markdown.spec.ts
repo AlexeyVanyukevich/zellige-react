@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { openPlayground } from './playground'
 
-test('by keyboard: the link, then the bare URL, then the table, then the code block', async ({
+test("by keyboard: the link, the task step's link, then the bare URL, then the table, then the code block", async ({
   page,
 }) => {
   await openPlayground(page)
@@ -11,11 +11,34 @@ test('by keyboard: the link, then the bare URL, then the table, then the code bl
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'the booking terms' })).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'flue permit' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'https://example.com/rates' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('group', { name: 'Table', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('group', { name: 'Code block', exact: true })).toBeFocused()
+})
+
+test('task steps are disabled checkboxes named by their text', async ({ page }) => {
+  await openPlayground(page)
+
+  const done = page.getByRole('checkbox', { name: 'Order the birch', exact: true })
+  const open = page.getByRole('checkbox', { name: 'Check the flue permit', exact: true })
+  await expect(done).toBeChecked()
+  await expect(done).toBeDisabled()
+  await expect(open).not.toBeChecked()
+  await expect(open).toBeDisabled()
+  await expect(page.locator('.zl-prose').getByRole('checkbox')).toHaveCount(2)
+})
+
+test('the plain list holds no paragraph and none of the task steps', async ({ page }) => {
+  await openPlayground(page)
+
+  const plain = page.getByRole('listitem').filter({ hasText: 'Sweep the chimney' })
+  await expect(plain.locator('p')).toHaveCount(0)
+  const list = page.getByRole('list').filter({ hasText: 'Sweep the chimney' }).first()
+  await expect(list.getByRole('checkbox')).toHaveCount(0)
 })
 
 test('at 320 px, Arrow Right scrolls the focused table and not the page', async ({ page }) => {

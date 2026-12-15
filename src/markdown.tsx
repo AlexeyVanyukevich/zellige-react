@@ -11,10 +11,12 @@ import { gfmAutolinkLiteralFromMarkdown } from 'mdast-util-gfm-autolink-literal'
 import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
 import { gfmStrikethroughFromMarkdown } from 'mdast-util-gfm-strikethrough'
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
+import { gfmTaskListItemFromMarkdown } from 'mdast-util-gfm-task-list-item'
 import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { gfmFootnote } from 'micromark-extension-gfm-footnote'
 import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
+import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import { useId, useMemo, type ComponentPropsWithRef, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { cx } from './class'
@@ -23,7 +25,7 @@ import { substitute, useString, type UiStrings } from './provider'
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 export interface MarkdownProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
-  /** The Markdown: CommonMark and GFM tables, strikethrough (double tilde only), autolink literals and footnotes. Untrusted: it decides no element of its own. */
+  /** The Markdown: CommonMark and GFM tables, strikethrough (double tilde only), autolink literals, footnotes and task lists. Untrusted: it decides no element of its own. */
   source: string
   /** The level the source's shallowest heading renders at; deeper ones keep their distance. */
   headingLevel: HeadingLevel
@@ -38,8 +40,13 @@ export function Markdown({ source, headingLevel, className, ...props }: Markdown
   const parsed = useMemo(
     () => (
       <ReactMarkdown
-        remarkPlugins={[gfm, [headings, headingLevel], [footnotes, { prefix, headingLevel }]]}
-        components={{ ...COMPONENTS, ...FOOTNOTE_COMPONENTS }}
+        remarkPlugins={[
+          gfm,
+          [headings, headingLevel],
+          tasks,
+          [footnotes, { prefix, headingLevel }],
+        ]}
+        components={{ ...COMPONENTS, ...FOOTNOTE_COMPONENTS, ...TASK_COMPONENTS }}
       >
         {source}
       </ReactMarkdown>
@@ -101,7 +108,7 @@ interface ParserData {
   fromMarkdownExtensions?: unknown[]
 }
 
-// GFM's tables, strikethrough (`~~` only), autolink literals and footnotes, and nothing else of GFM: what
+// GFM's tables, strikethrough (`~~` only), autolink literals, footnotes and task lists, and nothing else of GFM: what
 // `remark-gfm` does for all of it. The processor is `unified`'s, which is `react-markdown`'s
 // dependency and not this package's, so its data is typed here by the two lists the parser reads.
 function gfm(this: { data(): object }) {
@@ -111,12 +118,14 @@ function gfm(this: { data(): object }) {
     gfmStrikethrough({ singleTilde: false }),
     gfmAutolinkLiteral(),
     gfmFootnote(),
+    gfmTaskListItem(),
   )
   ;(data.fromMarkdownExtensions ??= []).push(
     gfmTableFromMarkdown(),
     gfmStrikethroughFromMarkdown(),
     gfmAutolinkLiteralFromMarkdown(),
     gfmFootnoteFromMarkdown(),
+    gfmTaskListItemFromMarkdown(),
   )
 }
 
@@ -135,6 +144,42 @@ function headings(level: HeadingLevel) {
     }
   }
 }
+
+// Task lists. The parser's own rendering is not used: it writes a class on the `li` and `ul` and a
+// bare `input`, which fails axe's `label` rule. The item's `checked` is cleared, and the first
+// paragraph's content is wrapped in a node that renders as an element of a name no source can write,
+// so the component below is the only way an `input` reaches the DOM. In a tight list the paragraph is
+// unwrapped by the renderer, which leaves the label as the `li`'s first child.
+const TASK = 'zl-task'
+
+function tasks() {
+  return (tree: Root) => {
+    const walk = (node: Nodes) => {
+      if (node.type === 'listItem' && typeof node.checked === 'boolean') {
+        const done = node.checked
+        node.checked = null
+        const first = node.children[0]
+        if (first?.type === 'paragraph') {
+          first.children = [
+            tag({ type: 'emphasis', children: first.children }, TASK, { checked: String(done) }),
+          ]
+        }
+      }
+      if ('children' in node) for (const child of node.children) walk(child)
+    }
+    walk(tree)
+  }
+}
+
+function Task({ checked, children }: { checked?: string; children?: ReactNode }) {
+  return (
+    <label>
+      <input type="checkbox" disabled checked={checked === 'true'} /> {children}
+    </label>
+  )
+}
+
+const TASK_COMPONENTS = { [TASK]: Task }
 
 // Footnotes. The parser's own rendering is not used: its ids follow the source's labels and its
 // markup is not core's. Every reference and definition is rewritten here into a node that renders

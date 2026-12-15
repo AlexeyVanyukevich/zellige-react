@@ -28,6 +28,10 @@ const note = (n: number, inner: string) => `<li id="p-fn-${n}">${inner}</li>`
 const notes = (level: number, inner: string) =>
   `<section class="zl-prose__footnotes"><h${level} class="zl-visually-hidden">Footnotes</h${level}><ol>${inner}</ol></section>`
 
+// Core's `task-list` markup: the label holds the input, one space and the step's inline content.
+const task = (done: boolean, inner: string) =>
+  `<label><input type="checkbox" disabled${done ? ' checked' : ''} /> ${inner}</label>`
+
 const STOVE =
   'https://example.com/cabins/north/stove-care/d99b16871036a2e7e0d1967ac8fffa46f9ccb709bf5580027d064dee57c3ab32'
 const CORE_EXAMPLE = `A cabin holds four guests.[^1] The stove needs dry birch.[^2]\n\nBooking closes in March.[^1]\n\n[^1]: The owner sets the limit.\n\n[^2]: Read ${STOVE}.\n\n    Split the logs in autumn.`
@@ -356,12 +360,94 @@ const CASES: readonly Case[] = [
     expected: '<p>Text.</p>',
   },
 
+  // Task lists
+  {
+    name: 'a tight task list with a nested plain list and a code step',
+    source: '- [x] done\n- [ ] open\n  - plain\n- [ ] run `npm test`',
+    headingLevel: 2,
+    expected: `<ul><li>${task(true, 'done')}</li><li>${task(false, 'open')}<ul><li>plain</li></ul></li><li>${task(false, 'run <code>npm test</code>')}</li></ul>`,
+  },
+  {
+    name: 'a loose task list with a second paragraph',
+    source: '- [x] done\n\n  more\n\n- [ ] open',
+    headingLevel: 2,
+    expected: `<ul><li><p>${task(true, 'done')}</p><p>more</p></li><li><p>${task(false, 'open')}</p></li></ul>`,
+  },
+  {
+    name: 'an ordered task list',
+    source: '1. [x] done\n2. [ ] open',
+    headingLevel: 2,
+    expected: `<ol><li>${task(true, 'done')}</li><li>${task(false, 'open')}</li></ol>`,
+  },
+  {
+    name: 'a capital X as done',
+    source: '- [X] done',
+    headingLevel: 2,
+    expected: `<ul><li>${task(true, 'done')}</li></ul>`,
+  },
+  {
+    name: 'a plain item beside a task item',
+    source: '- text\n- [ ] step',
+    headingLevel: 2,
+    expected: `<ul><li>text</li><li>${task(false, 'step')}</li></ul>`,
+  },
+  {
+    name: 'a link kept inside the label',
+    source: '- [ ] Read [the terms](https://example.com/terms)',
+    headingLevel: 2,
+    expected: `<ul><li>${task(false, 'Read <a href="https://example.com/terms">the terms</a>')}</li></ul>`,
+  },
+  {
+    name: 'a link with a dropped scheme as its text inside the label',
+    source: '- [ ] Read [the terms](javascript:alert(1))',
+    headingLevel: 2,
+    expected: `<ul><li>${task(false, 'Read the terms')}</li></ul>`,
+  },
+  {
+    name: 'emphasis and strikethrough in a step',
+    source: '- [ ] *a* **b** ~~c~~',
+    headingLevel: 2,
+    expected: `<ul><li>${task(false, '<em>a</em> <strong>b</strong> <del>c</del>')}</li></ul>`,
+  },
+  {
+    name: 'a footnote reference in a step',
+    source: '- [ ] A.[^1]\n\n[^1]: Note.',
+    headingLevel: 2,
+    expected:
+      `<ul><li>${task(false, `A.${ref(1)}`)}</li></ul>` +
+      notes(2, note(1, `<p>Note.${back(1)}</p>`)),
+  },
+  {
+    name: 'a task list nested in a task item',
+    source: '- [ ] outer\n  - [x] inner',
+    headingLevel: 2,
+    expected: `<ul><li>${task(false, 'outer')}<ul><li>${task(true, 'inner')}</li></ul></li></ul>`,
+  },
+  {
+    name: 'a task item in an ordered list nested in a list',
+    source: '- plain\n  1. [ ] step',
+    headingLevel: 2,
+    expected: `<ul><li>plain<ol><li>${task(false, 'step')}</li></ol></li></ul>`,
+  },
+  {
+    name: 'raw html in a step as escaped text beside the binding input',
+    source: '- [ ] a <input type="checkbox"> b',
+    headingLevel: 2,
+    expected: `<ul><li>${task(false, 'a &lt;input type="checkbox"&gt; b')}</li></ul>`,
+  },
+
   // Left as text
   {
-    name: 'a task-list item as text',
-    source: '- [ ] step',
+    name: 'a task marker with no list as a paragraph',
+    source: '[ ] step',
     headingLevel: 2,
-    expected: '<ul><li>[ ] step</li></ul>',
+    expected: '<p>[ ] step</p>',
+  },
+  {
+    name: 'a task marker after the first words as text',
+    source: '- step [ ]',
+    headingLevel: 2,
+    expected: '<ul><li>step [ ]</li></ul>',
   },
 
   // Text
@@ -390,6 +476,21 @@ for (const { name, source, headingLevel, expected } of CASES) {
     expect(canonical(root)).toBe(canonical(parse(expected)))
   })
 }
+
+test.each(['- [x] step', '- [ ] step'])(
+  'the label of %s holds the input, then one space and the text',
+  (source) => {
+    const { container } = render(<Markdown source={source} headingLevel={2} />)
+    const root = container.firstElementChild as Element
+    root.normalize()
+
+    const label = root.querySelector('label') as Element
+    expect(label.firstChild).toBe(label.querySelector('input'))
+    expect(label.childNodes).toHaveLength(2)
+    expect(label.childNodes[1]?.nodeType).toBe(Node.TEXT_NODE)
+    expect(label.childNodes[1]?.textContent).toMatch(/^ \S/)
+  },
+)
 
 test('an image makes no request', () => {
   render(<Markdown source="![A cabin](https://example.com/cabin.png)" headingLevel={2} />)
