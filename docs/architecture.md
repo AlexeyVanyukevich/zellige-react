@@ -13,7 +13,7 @@ Roles used below:
 - **An application** — anything that installs both packages, loads core's CSS and renders the
   binding's components.
 
-Version 0.4.0 holds the eleven components of core 0.5 — Button, Field with Input, Select and
+Version 0.4.0 holds the eleven components of core 0.6 — Button, Field with Input, Select and
 Textarea, RadioGroup with Radio, Checkbox, Card, Badge, Notice, Empty / Loading / Trouble, Dialog, Tabs,
 and Markdown for core's prose — plus `UiProvider` and `buttonClass`. It ships no CSS.
 
@@ -34,7 +34,7 @@ application's bundler, not for Node.
 | `micromark-extension-gfm-footnote`, `mdast-util-gfm-footnote`                 | Dependency                 | Exactly 2.1.0, 2.1.0         |
 | `micromark-extension-gfm-task-list-item`, `mdast-util-gfm-task-list-item`     | Dependency                 | Exactly 2.1.0, 2.0.1         |
 | `react`, `react-dom`                                                          | Peer                       | `^19.0.0`                    |
-| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.5.0`; dev `#v0.5.1`      |
+| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.6.0`; dev `#v0.6.0`      |
 
 `react-stately` 3.51.0 is the version `react-aria` 3.53.1 itself depends on. Both are exact
 because core's Tabs and radio group contracts record 3.53.1's attributes; raising them is a commit of its own,
@@ -63,9 +63,9 @@ strings={…}>` sets any of them for everything inside; a nested provider overri
   `useString` in `src/provider.tsx`, which returns the raw value: `footnote` and
   `backToReference` are templates, and `substitute()` in the same file (not exported from the
   package) replaces every `{n}` by the note's label, `1` or `1-2`. Only `Markdown` uses it.
-- **A `jsx-a11y` finding is fixed, not silenced.** The two `oxlint-disable` comments in `src/`
-  are on elements that are core's: Loading's `div` (ZLR-3) and prose's scroll wrapper
-  (ZLR-7); charter's allowance for a `<section>` does not reach core's `div role="group"`.
+- **A `jsx-a11y` finding is fixed, not silenced.** The one `oxlint-disable` comment in `src/` is
+  on an element that is core's: prose's scroll wrapper (ZLR-7); charter's allowance for a
+  `<section>` does not reach core's `div role="group"`.
 
 ## Components
 
@@ -81,7 +81,7 @@ strings={…}>` sets any of them for everything inside; a nested provider overri
 | `Badge`                       | `span.zl-badge`                       | `tone?`: neutral, accent, success, warning, danger                                                                    |
 | `Notice`                      | `div`, `role` by tone                 | `tone?`: info (`status`), danger (`alert`); `title?`                                                                  |
 | `Empty`                       | `div.zl-empty`                        | `title`; children as the body                                                                                         |
-| `Loading`                     | `div` with `role="status"`            | `label?`                                                                                                              |
+| `Loading`                     | `output`, implicitly `status`         | `label?`                                                                                                              |
 | `Trouble`                     | `div` with `role="alert"`             | `title`, `detail?`, `onRetry?`, `retryLabel?`                                                                         |
 | `Dialog`                      | `dialog.zl-dialog`                    | `open`, `onClose`, `title`, `placement?`, `footer?`, `closeLabel?`                                                    |
 | `Tabs`                        | `div.zl-tabs`                         | `label`, `items`, `value?`, `defaultValue?`, `onChange?`                                                              |
