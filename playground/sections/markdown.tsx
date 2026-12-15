@@ -13,6 +13,9 @@ Open the north cabin for the season, as [the booking terms](https://example.com/
   - Birch for the stove
   - Kindling
 
+* [x] Order the birch
+* [ ] Check the [flue permit](https://example.com/flue)
+
 ~~Open on the first of December~~ Open on the twentieth. Rates: https://example.com/rates
 
 | Cabin | Beds | Stove | Water | Opens |
