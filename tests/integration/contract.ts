@@ -52,7 +52,8 @@ function split(file: string, source: string): Example[] {
 }
 
 // Attributes whose value is an id, or a list of them. Ids are generated (`useId`, React Aria) on
-// one side and written by hand on the other, so both are renamed by order of first appearance.
+// one side and written by hand on the other, so both are renamed by order of first appearance. So
+// is the fragment of an `href`, which names an id too.
 const ID_REFS = new Set(['for', 'aria-labelledby', 'aria-describedby', 'aria-controls'])
 
 /**
@@ -84,6 +85,7 @@ export function canonical(root: Element): string {
         if (name === 'class')
           return `class="${value.split(/\s+/).filter(Boolean).sort().join(' ')}"`
         if (name === 'id') return `id="${rename(value)}"`
+        if (name === 'href' && value.startsWith('#')) return `href="#${rename(value.slice(1))}"`
         if (ID_REFS.has(name)) return `${name}="${value.split(/\s+/).map(rename).join(' ')}"`
         return value === '' ? name : `${name}="${value}"`
       })
