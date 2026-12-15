@@ -19,21 +19,19 @@ export function Empty({ title, children, className, ...props }: EmptyProps) {
   )
 }
 
-export interface LoadingProps extends Omit<DivProps, 'children'> {
+export interface LoadingProps extends Omit<ComponentPropsWithRef<'output'>, 'children' | 'title'> {
   /** Defaults to the provider's `loading`. */
   label?: string | undefined
 }
 
+/** An `output`, whose implicit role is `status`. */
 export function Loading({ label, className, ...props }: LoadingProps) {
   const text = useString('loading', label)
   return (
-    // Core's contract fixes a `div` with `role="status"`; a change of element starts in core
-    // (ZLR-3).
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the markup is core's
-    <div {...props} role="status" className={cx('zl-loading', className)}>
+    <output {...props} className={cx('zl-loading', className)}>
       <span className="zl-loading__spinner" aria-hidden="true" />
       <span className="zl-loading__text">{text}</span>
-    </div>
+    </output>
   )
 }
 
