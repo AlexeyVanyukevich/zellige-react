@@ -13,7 +13,7 @@ Roles used below:
 - **An application** — anything that installs both packages, loads core's CSS and renders the
   binding's components.
 
-Version 0.4.0 holds the eleven components of core 0.4 — Button, Field with Input, Select and
+Version 0.4.0 holds the eleven components of core 0.5 — Button, Field with Input, Select and
 Textarea, RadioGroup with Radio, Checkbox, Card, Badge, Notice, Empty / Loading / Trouble, Dialog, Tabs,
 and Markdown for core's prose — plus `UiProvider` and `buttonClass`. It ships no CSS.
 
@@ -34,7 +34,7 @@ application's bundler, not for Node.
 | `micromark-extension-gfm-footnote`, `mdast-util-gfm-footnote`                 | Dependency                 | Exactly 2.1.0, 2.1.0         |
 | `micromark-extension-gfm-task-list-item`, `mdast-util-gfm-task-list-item`     | Dependency                 | Exactly 2.1.0, 2.0.1         |
 | `react`, `react-dom`                                                          | Peer                       | `^19.0.0`                    |
-| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.4.0`; dev `#v0.4.0`      |
+| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.5.0`; dev `#v0.5.1`      |
 
 `react-stately` 3.51.0 is the version `react-aria` 3.53.1 itself depends on. Both are exact
 because core's Tabs and radio group contracts record 3.53.1's attributes; raising them is a commit of its own,
@@ -198,8 +198,7 @@ email addresses, each passing the same scheme filter as a written link), footnot
 lists. A remark plugin in
 `src/markdown.tsx` adds them from the `micromark-extension-gfm-*` and `mdast-util-gfm-*` packages
 of the dependency table, and nothing else of GFM. `<del>` is the native element with no class or
-attribute: core's prose contract has no `del` yet, so the browser's line-through shows (the
-proposed core task "The prose contract has no `del`"). The parse is memoised on `source`, `headingLevel` and the
+attribute, as core's prose contract renders it. The parse is memoised on `source`, `headingLevel` and the
 instance's id prefix (`useId`, called once at the top of `Markdown`): a re-render with all three
 unchanged does not parse again, whatever the other props are. No state; not a live region.
 
@@ -270,7 +269,8 @@ installed `@zellige/core` through its `exports`.
 - Dialog's rows render `open={false}`: the contract has no `open` attribute. Button's `link`
   example is rendered as an application would, `<a className={buttonClass()}>`. Prose's rows are
   `Markdown` with the source an agent would write, the `document` one's top heading at
-  `headingLevel={4}`.
+  `headingLevel={4}`, and so is the `footnotes` one's, since core renders its hidden "Footnotes" heading
+  as `h4`.
 
 ## The playground
 
@@ -360,7 +360,10 @@ Elements are found by role and accessible name. The dialog specs read focus on t
 Version 0.x, with its own `chore: release X.Y.Z` commit and `vX.Y.Z` tag, until the applications
 that already have their own components have migrated onto the kit. A core release that changes
 the contract is followed by a binding release that raises the `@zellige/core` peer range and dev
-dependency in the same commit as the component changes; the contract test proves the pair.
+dependency in the same commit as the component changes; the contract test proves the pair. When one
+core release changes the contract for several features, the binding raises core in the commit that
+adds the contract rows; the behaviour those rows need may land earlier, held by the binding's own
+dataset rows.
 
 `charter.json`'s `release.files` lists every file that holds the version in full, and
 `charter release` replaces every occurrence of the current version in each. `release.test.ts`
