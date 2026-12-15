@@ -23,6 +23,10 @@ Open the north cabin for the season, as [the booking terms](https://example.com/
 \`\`\`
 open('north', { from: '2026-12-20' })
 \`\`\`
+
+The stove needs dry birch.[^1]
+
+[^1]: Split the logs in autumn.
 `
 
 export function MarkdownSection() {
