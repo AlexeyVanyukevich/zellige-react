@@ -31,6 +31,7 @@ application's bundler, not for Node.
 | `react-markdown`, `micromark-extension-gfm-table`, `mdast-util-gfm-table`     | Dependency                 | Exactly 10.1.0, 2.1.2, 2.0.0 |
 | `micromark-extension-gfm-strikethrough`, `mdast-util-gfm-strikethrough`       | Dependency                 | Exactly 2.1.0, 2.0.1         |
 | `micromark-extension-gfm-autolink-literal`, `mdast-util-gfm-autolink-literal` | Dependency                 | Exactly 2.1.0, 2.1.0         |
+| `micromark-extension-gfm-footnote`, `mdast-util-gfm-footnote`                 | Dependency                 | Exactly 2.1.0, 2.1.0         |
 | `react`, `react-dom`                                                          | Peer                       | `^19.0.0`                    |
 | `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.4.0`; dev `#v0.4.0`      |
 
@@ -52,12 +53,15 @@ or the `@zellige/core/css/<file>.css` files it picks.
   Field's controls' do; their wrapper and label are core's and take none.
 - **Behaviour is borrowed.** Dialog's is the platform's `<dialog>`; Tabs', RadioGroup's and Checkbox's
   are React Aria's hooks with React Stately's state. No component writes a keyboard model of its own.
-- **The kit's only own text** is `close`, `retry`, `loading`, `table` and `codeBlock`,
-  defaulting to `Close`, `Retry`, `Loading…`, `Table` and `Code block`. `<UiProvider
+- **The kit's only own text** is `close`, `retry`, `loading`, `table`, `codeBlock`, `footnotes`,
+  `footnote` and `backToReference`, defaulting to `Close`, `Retry`, `Loading…`, `Table`,
+  `Code block`, `Footnotes`, `Footnote {n}` and `Back to reference {n}`. `<UiProvider
 strings={…}>` sets any of them for everything inside; a nested provider overrides only what it
   names. A component's own prop (`closeLabel`, `retryLabel`, `label`) wins over every provider;
-  `table` and `codeBlock` have none. Components read them through `useString` in
-  `src/provider.tsx`.
+  `table`, `codeBlock` and the three footnote strings have none. Components read them through
+  `useString` in `src/provider.tsx`, which returns the raw value: `footnote` and
+  `backToReference` are templates, and `substitute()` in the same file (not exported from the
+  package) replaces every `{n}` by the note's label, `1` or `1-2`. Only `Markdown` uses it.
 - **A `jsx-a11y` finding is fixed, not silenced.** The two `oxlint-disable` comments in `src/`
   are on elements that are core's: Loading's `div` (ZLR-3) and prose's scroll wrapper
   (ZLR-7); charter's allowance for a `<section>` does not reach core's `div role="group"`.
@@ -189,23 +193,40 @@ not re-export.
 
 `react-markdown` parses `source` as CommonMark plus GFM tables, strikethrough (double tilde only,
 `~~text~~`, rendered as `<del>`) and autolink literals (bare `http://`, `https://`, `www.` and
-email addresses, each passing the same scheme filter as a written link). A remark plugin in
+email addresses, each passing the same scheme filter as a written link) and footnotes. A remark plugin in
 `src/markdown.tsx` adds them from the `micromark-extension-gfm-*` and `mdast-util-gfm-*` packages
 of the dependency table, and nothing else of GFM. `<del>` is the native element with no class or
 attribute: core's prose contract has no `del` yet, so the browser's line-through shows (the
-proposed core task "The prose contract has no `del`"). Footnotes and task lists show as literal
-text: footnotes wait on core's markup for them (the proposed core task "Prose has no footnote
-markup"), and task lists wait on core's task ZLC-15. The parse is memoised on `source` and
-`headingLevel`: a re-render with both unchanged does not parse again, whatever the other props
-are. No state; not a live region.
+proposed core task "The prose contract has no `del`"). Task lists show as literal
+text: they wait on core's task ZLC-15. The parse is memoised on `source`, `headingLevel` and the
+instance's id prefix (`useId`, called once at the top of `Markdown`): a re-render with all three
+unchanged does not parse again, whatever the other props are. No state; not a live region.
 
 - **Headings**: a second remark plugin renders the source's shallowest heading at
   `headingLevel` and every other at the same distance from it, capped at `h6`. Gaps in the
   source's outline are kept.
+- **Footnotes**: the parser's own rendering is not used, since its ids follow the source's labels
+  and its markup is not core's. A third remark plugin, after the heading shift, takes every
+  footnote definition out of the tree and rewrites every reference into a node that renders as an
+  element no source can write (raw HTML is text), so only the binding's own components
+  produce footnote markup. Notes are numbered from 1 by first reference, whatever the labels or
+  the order of the definitions, and the ids follow that number under the instance's generated
+  prefix: `<prefix>-fnref-<n>` (`-<k>` for the k-th repeat) and `<prefix>-fn-<n>`. The prefix
+  makes two instances on one page distinct. The markup is core's: a reference is
+  `sup > a[href][id][aria-label]`, the notes are the last child of the prose, a
+  `section.zl-prose__footnotes` holding a `zl-visually-hidden` heading at `headingLevel` (not at
+  the source's headings, which the shift has already placed) and an `ol` of `li`s, and each
+  note's last paragraph ends with one `↩︎` back link per reference, in a paragraph of its own
+  after a note that ends in a list. A reference with no definition stays text, and a definition
+  no reference cites renders nothing. A reference inside a source link is a `sup` with the id and
+  no `a`, since a link cannot hold a link, and the back link still points to it. The three texts
+  are read at render time through `useString`, so a provider change relabels the notes without a
+  parse.
 - **The source is untrusted**, and `react-markdown`'s `components` decide what reaches the DOM:
   - Raw HTML, inline or block, is text: `react-markdown` turns `raw` nodes into text by default.
   - A link keeps its `a` only when `new URL(href)` parses and its protocol is `http:`, `https:`
-    or `mailto:`; otherwise it is its children. Relative links are dropped too. The `a` takes
+    or `mailto:`; otherwise it is its children. Relative links, fragment links included, are
+    dropped too: the only `a` with a fragment `href` is one the footnote components write. The `a` takes
     `href` alone, so a Markdown link title is dropped. `react-markdown`'s default
     `urlTransform` stays on before this.
   - An image is its alt text: no `img`, and so no request and no preload `<link>`.
@@ -224,8 +245,9 @@ installed `@zellige/core` through its `exports`.
 - Both sides are reduced by `canonical()` in `tests/integration/contract.ts` to one line per
   element and text node: the tag name; every attribute except `data-*`, sorted, with `class` as
   a sorted set; text with whitespace collapsed. Ids are renamed by order of first appearance, and
-  `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` with them, so a reference to a
-  missing id fails.
+  `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` with them, and so is the
+  fragment of an `href` that starts with `#`, so a reference to a missing id fails (it reads
+  `#missing(x)`).
 - A contract file with no rows file fails, an example with no row fails, a row with no example
   fails, and a rows file with no contract file fails. A core release that adds or renames an
   example therefore fails here until the binding follows.
@@ -254,7 +276,8 @@ shipped. It imports core's CSS by package name and the binding from `src/`.
   retried, focus moving to the region's `h3`; four dialogs, three one per contract example and one
   mounted open, the booking one submitting its body's form from the foot; Tabs left-to-right, controlled with a
   control in its panel, and right-to-left inside `I18nProvider locale="he-IL"`; a Markdown plan
-  at `headingLevel={3}` under its section's `h2`, with a link, a wide table and a code block.
+  at `headingLevel={3}` under its section's `h2`, with a link, a wide table, a code block and a
+  footnote.
 - The loader fails its first attempt and succeeds after, each settling on the next microtask, so
   no test waits on a timer.
 
@@ -266,22 +289,22 @@ the browser suite.
 **Vitest** (`vitest.config.ts`) has two projects: `unit` (`tests/unit/`, Node) and `integration`
 (`tests/integration/`, jsdom, Testing Library, cleaned up after each test by `setup.ts`).
 
-| File                     | What it proves                                                                                                                                                                                                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unit/class.test.ts`     | `buttonClass` for every variant, and the class merge                                                                                                                                                                                                                 |
-| `contract.test.tsx`      | Every example in core's contract, as above                                                                                                                                                                                                                           |
-| `button.test.tsx`        | `type` defaults to `button`; busy keeps focus and neither calls the handler nor submits; `ref`                                                                                                                                                                       |
-| `strings.test.tsx`       | Defaults, provider, nested providers and the own prop, for each string                                                                                                                                                                                               |
-| `field.test.tsx`         | Label, hint, error and validity wiring; each control in and out of a field; own attributes win                                                                                                                                                                       |
-| `status.test.tsx`        | Loading's and Retry's text fall back as the strings do; Retry only with `onRetry`                                                                                                                                                                                    |
-| `dialog.test.tsx`        | The close button's name falls back as the strings do, and it calls `onClose`                                                                                                                                                                                         |
-| `tabs.test.tsx`          | The tab selected at first; uncontrolled and controlled selection                                                                                                                                                                                                     |
-| `radio.test.tsx`         | The radio checked at first; choosing, controlled and not; names, descriptions and validity; `disabled`; `ref` and own attributes on the input; a radio outside a group throws                                                                                        |
-| `checkbox.test.tsx`      | The checkbox ticked at first; toggling, controlled and not; `disabled`; descriptions and validity in order; `ref` and own attributes on the input                                                                                                                    |
-| `markdown.test.tsx`      | A dataset of source, `headingLevel` and expected markup: heading shifts and the clamp, wrappers, raw HTML, links by scheme, strikethrough and its nesting, bare URLs and addresses, footnotes and task lists as text, images, entities; no image request; root props |
-| `markdown-memo.test.tsx` | Re-renders with unchanged `source` and `headingLevel` do not parse again (new `div` props, a re-rendering parent); a change to either parses again; a provider string change still renames the scroll wrappers                                                       |
-| `package.test.ts`        | `npm pack` ships `dist/` alone; every module has declarations; the entry exports what `src/` does                                                                                                                                                                    |
-| `release.test.ts`        | `charter.json`'s `release.files` is not empty; each listed file exists and holds `package.json`'s version; the first line here that begins `Version ` begins `Version <version> holds`                                                                               |
+| File                     | What it proves                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit/class.test.ts`     | `buttonClass` for every variant, and the class merge                                                                                                                                                                                                                                                                                                                                                  |
+| `contract.test.tsx`      | Every example in core's contract, as above                                                                                                                                                                                                                                                                                                                                                            |
+| `button.test.tsx`        | `type` defaults to `button`; busy keeps focus and neither calls the handler nor submits; `ref`                                                                                                                                                                                                                                                                                                        |
+| `strings.test.tsx`       | Defaults, provider, nested providers and the own prop, for each string                                                                                                                                                                                                                                                                                                                                |
+| `field.test.tsx`         | Label, hint, error and validity wiring; each control in and out of a field; own attributes win                                                                                                                                                                                                                                                                                                        |
+| `status.test.tsx`        | Loading's and Retry's text fall back as the strings do; Retry only with `onRetry`                                                                                                                                                                                                                                                                                                                     |
+| `dialog.test.tsx`        | The close button's name falls back as the strings do, and it calls `onClose`                                                                                                                                                                                                                                                                                                                          |
+| `tabs.test.tsx`          | The tab selected at first; uncontrolled and controlled selection                                                                                                                                                                                                                                                                                                                                      |
+| `radio.test.tsx`         | The radio checked at first; choosing, controlled and not; names, descriptions and validity; `disabled`; `ref` and own attributes on the input; a radio outside a group throws                                                                                                                                                                                                                         |
+| `checkbox.test.tsx`      | The checkbox ticked at first; toggling, controlled and not; `disabled`; descriptions and validity in order; `ref` and own attributes on the input                                                                                                                                                                                                                                                     |
+| `markdown.test.tsx`      | A dataset of source, `headingLevel` and expected markup: heading shifts and the clamp, wrappers, raw HTML, links by scheme, strikethrough and its nesting, bare URLs and addresses, footnotes as rendered (numbering, repeats, back links, the hidden heading's level, a reference in a link) and task lists as text, two instances' ids, the raw ids, images, entities; no image request; root props |
+| `markdown-memo.test.tsx` | Re-renders with unchanged `source` and `headingLevel` do not parse again (new `div` props, a re-rendering parent); a change to either parses again; a provider string change still renames the scroll wrappers and the footnotes; the footnote ids survive an unrelated re-render                                                                                                                     |
+| `package.test.ts`        | `npm pack` ships `dist/` alone; every module has declarations; the entry exports what `src/` does                                                                                                                                                                                                                                                                                                     |
+| `release.test.ts`        | `charter.json`'s `release.files` is not empty; each listed file exists and holds `package.json`'s version; the first line here that begins `Version ` begins `Version <version> holds`                                                                                                                                                                                                                |
 
 `package.test.ts` reads the `dist/` the build step made and fails if there is none.
 
@@ -300,18 +323,18 @@ The suite always starts its own Vite in the tree under test, on a free loopback 
 each run, or on `ZELLIGE_PLAYGROUND_PORT` when that is set, with `--strictPort`. It never reuses
 a running server, so a playground left open in another checkout does not interfere.
 
-| Spec               | What it proves                                                                                                                                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page.spec.ts`     | One `h1`, one `main`, no skipped heading level, no repeated `id`; the Scheme select by keyboard                                                                                                                                                                              |
-| `scan.spec.ts`     | axe under `WCAG_TAGS` in both schemes, over every state the flows reach, each dialog open                                                                                                                                                                                    |
-| `field.spec.ts`    | By keyboard: a failed submit focuses Name and describes the error; a good one clears it and writes into the Notice                                                                                                                                                           |
-| `status.spec.ts`   | By keyboard: the failed load is an alert, Retry moves focus to the region heading, the result arrives                                                                                                                                                                        |
-| `dialog.spec.ts`   | Escape; a browser's own `close()`; backdrop presses; the opening tap; a dialog mounted open under `StrictMode`; focus order and return, per dialog; the frame taking focus even when the engine's `showModal()` focuses another element; the foot submitting the body's form |
-| `tabs.spec.ts`     | A dataset of key, start and end tab in both directions; the single tab stop; a keyboard journey into each kind of panel                                                                                                                                                      |
-| `radio.spec.ts`    | A dataset of key, start and end radio in both directions; by keyboard, one stop per group, a failed send focusing the unanswered group, a good one announced                                                                                                                 |
-| `checkbox.spec.ts` | By keyboard: Space ticks and unticks, a failed send focuses the checkbox and describes the error, a good one is announced, the disabled one is skipped                                                                                                                       |
-| `markdown.spec.ts` | By keyboard: the link, the bare URL, the Table group, then the Code block group; at 320 px, Arrow Right scrolls the table's wrapper and not the page                                                                                                                         |
-| `server.spec.ts`   | Every response from the playground's origin carries `x-zellige-root` naming this tree's `playground/`                                                                                                                                                                        |
+| Spec               | What it proves                                                                                                                                                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.spec.ts`     | One `h1`, one `main`, no skipped heading level, no repeated `id`; the Scheme select by keyboard                                                                                                                                                                                         |
+| `scan.spec.ts`     | axe under `WCAG_TAGS` in both schemes, over every state the flows reach, each dialog open                                                                                                                                                                                               |
+| `field.spec.ts`    | By keyboard: a failed submit focuses Name and describes the error; a good one clears it and writes into the Notice                                                                                                                                                                      |
+| `status.spec.ts`   | By keyboard: the failed load is an alert, Retry moves focus to the region heading, the result arrives                                                                                                                                                                                   |
+| `dialog.spec.ts`   | Escape; a browser's own `close()`; backdrop presses; the opening tap; a dialog mounted open under `StrictMode`; focus order and return, per dialog; the frame taking focus even when the engine's `showModal()` focuses another element; the foot submitting the body's form            |
+| `tabs.spec.ts`     | A dataset of key, start and end tab in both directions; the single tab stop; a keyboard journey into each kind of panel                                                                                                                                                                 |
+| `radio.spec.ts`    | A dataset of key, start and end radio in both directions; by keyboard, one stop per group, a failed send focusing the unanswered group, a good one announced                                                                                                                            |
+| `checkbox.spec.ts` | By keyboard: Space ticks and unticks, a failed send focuses the checkbox and describes the error, a good one is announced, the disabled one is skipped                                                                                                                                  |
+| `markdown.spec.ts` | By keyboard: the link, the bare URL, the Table group, then the Code block group, and from the Code block group to the Footnote 1 link, whose Enter moves the hash to the note and the back link's to the reference; at 320 px, Arrow Right scrolls the table's wrapper and not the page |
+| `server.spec.ts`   | Every response from the playground's origin carries `x-zellige-root` naming this tree's `playground/`                                                                                                                                                                                   |
 
 Elements are found by role and accessible name. The dialog specs read focus on the frame with
 `document.activeElement`, the frame having no role.
