@@ -1,19 +1,29 @@
-import type { Heading, Nodes, Root } from 'mdast'
+import type {
+  FootnoteDefinition,
+  Heading,
+  Nodes,
+  Paragraph,
+  Parent,
+  PhrasingContent,
+  Root,
+} from 'mdast'
 import { gfmAutolinkLiteralFromMarkdown } from 'mdast-util-gfm-autolink-literal'
+import { gfmFootnoteFromMarkdown } from 'mdast-util-gfm-footnote'
 import { gfmStrikethroughFromMarkdown } from 'mdast-util-gfm-strikethrough'
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
+import { gfmFootnote } from 'micromark-extension-gfm-footnote'
 import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
-import { useMemo, type ComponentPropsWithRef, type ReactNode } from 'react'
+import { useId, useMemo, type ComponentPropsWithRef, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import { cx } from './class'
-import { useString, type UiStrings } from './provider'
+import { substitute, useString, type UiStrings } from './provider'
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 export interface MarkdownProps extends Omit<ComponentPropsWithRef<'div'>, 'children'> {
-  /** The Markdown: CommonMark and GFM tables, strikethrough (double tilde only) and autolink literals. Untrusted: it decides no element of its own. */
+  /** The Markdown: CommonMark and GFM tables, strikethrough (double tilde only), autolink literals and footnotes. Untrusted: it decides no element of its own. */
   source: string
   /** The level the source's shallowest heading renders at; deeper ones keep their distance. */
   headingLevel: HeadingLevel
@@ -23,13 +33,18 @@ export interface MarkdownProps extends Omit<ComponentPropsWithRef<'div'>, 'child
 export function Markdown({ source, headingLevel, className, ...props }: MarkdownProps) {
   // The element is what is memoised: React skips `ReactMarkdown`'s render, and so the parse, when it
   // is handed the same element. The `div`'s props stay outside it.
+  // The prefix of the footnotes' ids, so that two instances on one page never share an id.
+  const prefix = useId()
   const parsed = useMemo(
     () => (
-      <ReactMarkdown remarkPlugins={[gfm, [headings, headingLevel]]} components={COMPONENTS}>
+      <ReactMarkdown
+        remarkPlugins={[gfm, [headings, headingLevel], [footnotes, { prefix, headingLevel }]]}
+        components={{ ...COMPONENTS, ...FOOTNOTE_COMPONENTS }}
+      >
         {source}
       </ReactMarkdown>
     ),
-    [source, headingLevel],
+    [source, headingLevel, prefix],
   )
   return (
     <div {...props} className={cx('zl-prose', className)}>
@@ -86,7 +101,7 @@ interface ParserData {
   fromMarkdownExtensions?: unknown[]
 }
 
-// GFM's tables, strikethrough (`~~` only) and autolink literals, and nothing else of GFM: what
+// GFM's tables, strikethrough (`~~` only), autolink literals and footnotes, and nothing else of GFM: what
 // `remark-gfm` does for all of it. The processor is `unified`'s, which is `react-markdown`'s
 // dependency and not this package's, so its data is typed here by the two lists the parser reads.
 function gfm(this: { data(): object }) {
@@ -95,11 +110,13 @@ function gfm(this: { data(): object }) {
     gfmTable(),
     gfmStrikethrough({ singleTilde: false }),
     gfmAutolinkLiteral(),
+    gfmFootnote(),
   )
   ;(data.fromMarkdownExtensions ??= []).push(
     gfmTableFromMarkdown(),
     gfmStrikethroughFromMarkdown(),
     gfmAutolinkLiteralFromMarkdown(),
+    gfmFootnoteFromMarkdown(),
   )
 }
 
@@ -117,4 +134,164 @@ function headings(level: HeadingLevel) {
       heading.depth = Math.min(6, heading.depth - top + level) as Heading['depth']
     }
   }
+}
+
+// Footnotes. The parser's own rendering is not used: its ids follow the source's labels and its
+// markup is not core's. Every reference and definition is rewritten here into a node that renders
+// as an element of a name no source can write (raw HTML is text), so the footnote components below
+// are the only way such markup reaches the DOM, and a source's own link to a fragment never does.
+// The properties carry strings, since the labels are read at render time, from `UiProvider`.
+const REF = 'zl-footnote-ref'
+const BACK = 'zl-footnote-back'
+const NOTE = 'zl-footnote-note'
+const NOTES = 'zl-footnotes'
+
+interface Note {
+  definition: FootnoteDefinition
+  /** The references made to it so far. */
+  count: number
+}
+
+function tag<T extends Nodes>(node: T, hName: string, hProperties: Record<string, string>): T {
+  node.data = { hName, hProperties }
+  return node
+}
+
+function footnotes({ prefix, headingLevel }: { prefix: string; headingLevel: HeadingLevel }) {
+  return (tree: Root) => {
+    const definitions = new Map<string, FootnoteDefinition>()
+    const collect = (parent: Parent) => {
+      parent.children = parent.children.filter((child) => {
+        if ('children' in child) collect(child)
+        if (child.type !== 'footnoteDefinition') return true
+        if (!definitions.has(child.identifier)) definitions.set(child.identifier, child)
+        return false
+      })
+    }
+    collect(tree)
+
+    const order: Note[] = []
+    const byIdentifier = new Map<string, Note>()
+    const rewrite = (parent: Parent, inLink: boolean) => {
+      parent.children = parent.children.map((child) => {
+        if (child.type === 'footnoteReference') {
+          const definition = definitions.get(child.identifier)
+          // A reference to nothing is the text it was written as.
+          if (!definition) return { type: 'text', value: `[^${child.label ?? child.identifier}]` }
+          let note = byIdentifier.get(child.identifier)
+          if (!note) {
+            note = { definition, count: 0 }
+            byIdentifier.set(child.identifier, note)
+            order.push(note)
+          }
+          note.count += 1
+          const props: Record<string, string> = {
+            prefix,
+            note: String(order.indexOf(note) + 1),
+            repeat: String(note.count),
+          }
+          // A link cannot hold a link, so a reference inside one is a bare `sup`.
+          if (inLink) props['bare'] = 'true'
+          return tag({ type: 'emphasis', children: [] }, REF, props)
+        }
+        if ('children' in child) {
+          rewrite(child, inLink || child.type === 'link' || child.type === 'linkReference')
+        }
+        return child
+      })
+    }
+    rewrite(tree, false)
+    // A note's own content may cite more notes, which are numbered after the rest.
+    for (let index = 0; index < order.length; index++) {
+      const note = order[index]
+      if (note) rewrite(note.definition, false)
+    }
+    if (order.length === 0) return
+
+    const items = order.map(({ definition, count }, index) => {
+      const n = String(index + 1)
+      const children = [...definition.children]
+      const links = Array.from({ length: count }, (_, repeat) =>
+        tag({ type: 'emphasis' as const, children: [] }, BACK, {
+          prefix,
+          note: n,
+          repeat: String(repeat + 1),
+        }),
+      )
+      const space = (): PhrasingContent => ({ type: 'text', value: ' ' })
+      const last = children.at(-1)
+      if (last?.type === 'paragraph') {
+        last.children.push(...links.flatMap((link) => [space(), link]))
+      } else {
+        children.push({
+          type: 'paragraph',
+          children: links.flatMap((link, at) => (at === 0 ? [link] : [space(), link])),
+        } satisfies Paragraph)
+      }
+      return tag({ type: 'blockquote' as const, children }, NOTE, { prefix, note: n })
+    })
+    tree.children.push(
+      tag({ type: 'blockquote', children: items }, NOTES, { level: String(headingLevel) }),
+    )
+  }
+}
+
+interface FootnoteProps {
+  prefix?: string
+  note?: string
+  repeat?: string
+  bare?: string
+  level?: string
+  children?: ReactNode
+}
+
+// U+21A9 then U+FE0E, which asks for the text glyph, as core's markup writes it.
+const GLYPH = '↩︎'
+
+const label = (note = '', repeat = '1') => (repeat === '1' ? note : `${note}-${repeat}`)
+
+function Reference({ prefix, note, repeat, bare }: FootnoteProps) {
+  const text = useString('footnote', undefined)
+  const id = `${prefix}-fnref-${label(note, repeat)}`
+  if (bare) return <sup id={id}>{note}</sup>
+  return (
+    <sup>
+      <a href={`#${prefix}-fn-${note}`} id={id} aria-label={substitute(text, note ?? '')}>
+        {note}
+      </a>
+    </sup>
+  )
+}
+
+function BackLink({ prefix, note, repeat }: FootnoteProps) {
+  const text = useString('backToReference', undefined)
+  const target = label(note, repeat)
+  return (
+    <a href={`#${prefix}-fnref-${target}`} aria-label={substitute(text, target)}>
+      {GLYPH}
+      {repeat === '1' ? null : <sup>{repeat}</sup>}
+    </a>
+  )
+}
+
+function Note({ prefix, note, children }: FootnoteProps) {
+  return <li id={`${prefix}-fn-${note}`}>{children}</li>
+}
+
+function Notes({ level, children }: FootnoteProps) {
+  const text = useString('footnotes', undefined)
+  const Heading = `h${level}` as `h${HeadingLevel}`
+  return (
+    <section className="zl-prose__footnotes">
+      <Heading className="zl-visually-hidden">{text}</Heading>
+      <ol>{children}</ol>
+    </section>
+  )
+}
+
+const FOOTNOTE_COMPONENTS = {
+  [REF]: Reference,
+  [BACK]: BackLink,
+  [NOTE]: Note,
+  [NOTES]: Notes,
 }
