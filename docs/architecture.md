@@ -367,11 +367,13 @@ dataset rows.
 
 `charter.json`'s `release.files` lists every file that holds the version in full, and
 `charter release` replaces every occurrence of the current version in each. `release.test.ts`
-fails when a listed file does not hold `package.json`'s version. When core's pin in the
-dependency table equals the binding's current version, the replacement changes that row too: check the row in the release commit's diff and restore the pin
-by hand. While core's minor version equals the binding's old one, the release's after-cut report
-still prints "docs/architecture.md still holds 0.4 on its own", because of "core 0.4" in the
-opening sentence; that line is expected.
+fails when a listed file does not hold `package.json`'s version. Core's pin is in two of those
+files, the README's install lines and the dependency table here. When it equals the binding's
+current version, the replacement changes it too: check both in the release commit's diff and
+restore the pin by hand. After a minor cut, the report lists each file that still holds the old
+major.minor on its own. In this repository such a line is a mention of core's version that
+happens to equal the binding's old one, not a copy of the binding's version: read each, and
+change none that names core.
 
 ## What is not built yet
 
