@@ -379,7 +379,7 @@ change none that names core.
 
 - Safari on iOS is not tried: the WebKit is Playwright's Linux build in the image, run as
   `Desktop Safari`, and no iPhone viewport is tried. Touch input is tried only by the one dialog
-  tap test.
+  tap test ([#28](https://github.com/AlexeyVanyukevich/zellige-react/issues/28)).
 - Nothing is published to a registry; installs are over git at a tag. No application has yet
   installed the binding over git, so the `prepare` build on install is untried.
 - No screen reader or 200% zoom has been tried. A 320 px viewport has been tried only for
