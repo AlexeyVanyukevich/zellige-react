@@ -34,7 +34,7 @@ application's bundler, not for Node.
 | `micromark-extension-gfm-footnote`, `mdast-util-gfm-footnote`                 | Dependency                 | Exactly 2.1.0, 2.1.0         |
 | `micromark-extension-gfm-task-list-item`, `mdast-util-gfm-task-list-item`     | Dependency                 | Exactly 2.1.0, 2.0.1         |
 | `react`, `react-dom`                                                          | Peer                       | `^19.0.0`                    |
-| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.6.0`; dev `#v0.6.0`      |
+| `@zellige/core`                                                               | Peer, and dev at a git tag | `~0.6.0`; dev `#v0.6.1`      |
 
 `react-stately` 3.51.0 is the version `react-aria` 3.53.1 itself depends on. Both are exact
 because core's Tabs and radio group contracts record 3.53.1's attributes; raising them is a commit of its own,
