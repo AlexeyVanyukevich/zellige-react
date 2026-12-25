@@ -39,7 +39,8 @@ export default defineConfig({
     { name: 'webkit', testDir: './tests/ui', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
-    command: `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
+    // Vite refuses a second dev server on one project, so an open `./run dev` would stop the suite.
+    command: `npx vite --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
     url: playground,
     reuseExistingServer: false,
   },
