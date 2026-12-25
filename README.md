@@ -50,6 +50,12 @@ reads its direction from.
 
 Needs Node 24 or newer and Docker, which runs the browsers.
 
+On Windows, run `./run` from Git Bash. A checkout made before `.gitattributes` was added may
+still hold CRLF line ends, which fail the formatting check. Commit or set aside all changes until
+`git status` is clean, then run `git rm -rq --cached . && git reset --hard`. Each old checkout or
+worktree needs this once. Vitest started directly, as `npx vitest`, fails to load its tests from a
+directory spelled with a lowercase drive letter (`d:\`); `./run` is not affected.
+
 ```bash
 ./run          # installs and lists the scenarios
 ./run dev      # the playground: every component and flow, at http://127.0.0.1:5181
