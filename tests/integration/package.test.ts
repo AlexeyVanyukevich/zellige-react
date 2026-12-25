@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { ask } from 'charter/core/lib'
 import { expect, test } from 'vitest'
 
 // The package as an install over git would get it. `./run check` builds `dist/` first; this
@@ -13,11 +13,9 @@ interface Packed {
 }
 
 function packed(): string[] {
-  const output = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-  const [pack] = JSON.parse(output) as Packed[]
+  const answer = ask('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root })
+  expect(answer?.status, answer?.stderr).toBe(0)
+  const [pack] = JSON.parse(answer?.stdout ?? '') as Packed[]
   return (pack?.files ?? []).map((file) => file.path).sort()
 }
 
